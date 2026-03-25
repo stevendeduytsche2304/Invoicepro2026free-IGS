@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pro Invoice Builder 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --text: #1e2937;
+            --muted: #64748b;
+            --card: #ffffff;
+        }
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --card: #1e2937;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container { display: flex; width: 100%; height: 100vh; }
+        
+        .sidebar {
+            width: 400px;
+            background: #1e2937;
+            color: #fff;
+            padding: 24px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .sidebar h2 { margin: 0 0 20px 0; font-size: 22px; }
+        .input-group { margin-bottom: 16px; }
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            background: #334155;
+            color: white;
+        }
+        .input-group textarea { height: 80px; resize: vertical; }
+        
+        .row { display: flex; gap: 12px; }
+        .row .input-group { flex: 1; }
+        
+        button {
+            padding: 12px;
+            margin: 6px 0;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+        }
+        button:hover { background: #1d4ed8; }
+        button.secondary { background: #334155; }
+        button.danger { background: #ef4444; }
+        
+        .tax-item {
+            background: #334155;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 14px;
+        }
+        .tax-item input { flex: 1; background: #475569; color: white; border-radius: 6px; }
+        
+        .preview {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: var(--bg);
+        }
+        .invoice {
+            background: var(--card);
+            padding: 50px;
+            border-radius: 12px;
+            max-width: 950px;
+            margin: 0 auto;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .header { display: flex; justify-content: space-between; margin-bottom: 40px; align-items: flex-start; }
+        .header h1 { margin: 0; font-size: 42px; font-weight: 700; color: var(--primary); }
+        
+        .logo-container {
+            width: 160px; height: 80px; border: 2px dashed #64748b; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            background: #f1f5f9; cursor: pointer;
+        }
+        .logo-container img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        
+        .meta { text-align: right; }
+        .meta input { text-align: right; background: transparent; border: none; font-size: 15px; }
+        
+        .section { display: flex; justify-content: space-between; gap: 40px; margin-bottom: 40px; }
+        .section b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 30px 0; }
+        th { text-align: left; padding-bottom: 12px; font-size: 13px; color: var(--muted); border-bottom: 2px solid #e2e8f0; }
+        th.right { text-align: right; }
+        td { padding: 14px 10px; border-bottom: 1px solid #f1f5f9; position: relative; cursor: text; }
+        td.right { text-align: right; }
+        td[contenteditable="true"]:focus {
+            outline: 2px solid var(--primary);
+            background: #fefce8;
+        }
+        [data-theme="dark"] td[contenteditable="true"]:focus { background: #3b2f00; }
+        
+        .delete-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 20px; padding: 0 8px; }
+        
+        .total {
+            margin-left: auto;
+            width: 380px;
+            background: #f8fafc;
+            padding: 24px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+        [data-theme="dark"] .total { background: #334155; }
+        
+        .total div { display: flex; justify-content: space-between; padding: 9px 0; font-size: 15.5px; }
+        .total .final { font-weight: 700; font-size: 22px; color: var(--primary); border-top: 2px solid #e2e8f0; padding-top: 14px; margin-top: 10px; }
+        
+        .footer { margin-top: 60px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+        .theme-toggle { position: fixed; top: 20px; right: 20px; z-index: 100; }
+        
+        /* Templates */
+        .template-classic .header h1 { font-family: 'Playfair Display', serif; font-size: 48px; }
+        .template-modern { --primary: #7c3aed; }
+        .template-modern .header h1 { letter-spacing: -1px; }
+        .template-minimal { font-size: 14.5px; }
+        .template-minimal .header h1 { font-size: 36px; }
+        .template-minimal table th { font-weight: 500; }
+    </style>
+</head>
+<body data-theme="light">
+
+<div class="theme-toggle">
+    <button onclick="toggleDarkMode()" class="secondary" style="width:auto; padding:8px 16px; font-size:15px;">🌙 / ☀️</button>
+</div>
+
+<div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>🚀 Pro Invoice Builder 2026</h2>
+        
+        <div class="input-group">
+            <label>Template Style</label>
+            <select id="templateSelect" onchange="changeTemplate(this.value)">
+                <option value="classic">Classic (Elegant)</option>
+                <option value="modern">Modern (Bold)</option>
+                <option value="minimal">Minimal (Clean)</option>
+            </select>
+        </div>
+        
+        <div class="input-group">
+            <label>Company Logo</label>
+            <input type="file" id="logoUpload" accept="image/*" style="display:none">
+            <div onclick="document.getElementById('logoUpload').click()" class="logo-container" id="logoPreviewSidebar">
+                Click to upload logo
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>Your Company Name</label>
+            <input id="company" value="Nexus Business" />
+        </div>
+        <div class="input-group">
+            <label>Company Address & VAT</label>
+            <textarea id="companyAddress">123 Business Street\nCity, State 12345\nCountry\nVAT: XX-XXXXXX</textarea>
+        </div>
+        <div class="input-group">
+            <label>Bank / Payment Details</label>
+            <textarea id="bankDetails">Bank: Example Bank\nIBAN: XX00 0000 0000 0000 0000 00\nSWIFT/BIC: EXAMPLEXX\nAccount Name: Nexus Business</textarea>
+        </div>
+        
+        <div class="input-group">
+            <label>Client / Bill To</label>
+            <input id="client" value="Acme Corp Ltd." />
+        </div>
+        
+        <div class="row">
+            <div class="input-group">
+                <label>Invoice #</label>
+                <input id="invoiceNum" value="#INV-2026-001" />
+            </div>
+            <div class="input-group">
+                <label>Status</label>
+                <select id="status" onchange="render()">
+                    <option value="Draft">Draft</option>
+                    <option value="Sent" selected>Sent</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Overdue">Overdue</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="input-group">
+                <label>Currency</label>
+                <select id="currency" onchange="render()">
+                    <option value="€">EUR (€)</option>
+                    <option value="$" selected>USD ($)</option>
+                    <option value="£">GBP (£)</option>
+                    <option value="¥">JPY (¥)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Brand Color</label>
+                <input type="color" id="brandColor" value="#2563eb" onchange="updateBrandColor(this.value)">
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="input-group">
+                <label>Issue Date</label>
+                <input id="dateInput" type="text" onchange="autoDueDate()" />
+            </div>
+            <div class="input-group">
+                <label>Due Date</label>
+                <input id="dueDate" type="text" />
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>Taxes / VAT</label>
+            <div id="taxList"></div>
+            <button onclick="addTax()" class="secondary" style="margin-top:8px;">+ Add Tax</button>
+        </div>
+        
+        <div class="row">
+            <div class="input-group">
+                <label>Discount (%)</label>
+                <input id="discountPercent" type="number" step="0.1" value="0" onchange="render()">
+            </div>
+            <div class="input-group">
+                <label>Fixed Discount</label>
+                <input id="discountFixed" type="number" step="0.01" value="0" onchange="render()">
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>Shipping / Handling</label>
+            <input id="shipping" type="number" step="0.01" value="0" onchange="render()">
+        </div>
+        
+        <div class="input-group">
+            <label>Payment Terms</label>
+            <textarea id="paymentTerms">Payment is due within 30 days. Bank transfer preferred. Late payments subject to 1.5% monthly interest.</textarea>
+        </div>
+        
+        <div class="input-group">
+            <label>New Item Description</label>
+            <input id="desc" placeholder="e.g. Website Design" />
+        </div>
+        <div class="row">
+            <div class="input-group">
+                <label>Rate</label>
+                <input id="rate" type="number" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="input-group">
+                <label>Qty</label>
+                <input id="qty" type="number" value="1" />
+            </div>
+        </div>
+        <button onclick="addItem()">+ Add Item</button>
+        
+        <button onclick="clearAll()" class="secondary">🗑️ Clear All</button>
+        <button onclick="downloadPDF()">⬇️ Download PDF</button>
+        <button onclick="saveInvoice()" class="secondary">💾 Save Invoice</button>
+        <button onclick="loadInvoice()" class="secondary">📂 Load Saved Invoice</button>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview">
+        <div class="invoice template-classic" id="invoice">
+            <div class="header">
+                <div>
+                    <div id="logoContainer" style="width:160px;height:80px;margin-bottom:12px;"></div>
+                    <h1 id="invoiceTitle">INVOICE</h1>
+                    <div id="statusBadge" style="display:inline-block;margin-top:8px;"></div>
+                </div>
+                <div class="meta">
+                    <div><strong id="invNum">#INV-2026-001</strong></div>
+                    <div>Date: <span id="datePreview"></span></div>
+                    <div>Due: <span id="duePreview"></span></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div>
+                    <b>From</b>
+                    <div id="companyPreview" style="font-weight:600;">Nexus Business</div>
+                    <div id="companyAddressPreview" style="white-space:pre-line;font-size:14px;"></div>
+                </div>
+                <div>
+                    <b>Bill To</b>
+                    <div id="clientPreview" style="font-weight:600;">Acme Corp Ltd.</div>
+                </div>
+            </div>
+
+            <table id="itemsTable">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="right">Rate</th>
+                        <th class="right">Qty</th>
+                        <th class="right">Amount</th>
+                        <th style="width:40px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="items"></tbody>
+            </table>
+
+            <div class="total">
+                <div><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+                <div id="discountRow" style="display:none;color:#ef4444;"><span>Discount</span><span id="discountAmount">-$0.00</span></div>
+                <div id="shippingRow" style="display:none;"><span>Shipping</span><span id="shippingAmount">$0.00</span></div>
+                <div id="taxesContainer"></div>
+                <div class="final"><span>Total Due</span><span id="total">$0.00</span></div>
+            </div>
+
+            <div class="footer">
+                <strong>Payment Terms & Conditions</strong><br>
+                <div id="termsPreview" style="white-space: pre-wrap;"></div>
+                <div id="bankPreview" style="margin-top:25px;white-space:pre-line;"></div>
+                <textarea id="notes" style="width:100%;height:90px;margin-top:25px;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:14px;resize:vertical;" placeholder="Additional notes or thank you message..."></textarea>
+                <div style="text-align:center;margin-top:40px;font-size:11px;opacity:0.55;">Made with ❤️ Pro Invoice Builder 2026</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let items = [];
+    let taxes = [{ name: "VAT", rate: 20 }];
+    let logoDataUrl = '';
+    let currencySymbol = '$';
+    let brandColor = '#2563eb';
+    let currentTemplate = 'classic';
+
+    function updateBrandColor(color) {
+        brandColor = color;
+        document.documentElement.style.setProperty('--primary', color);
+        document.getElementById('invoiceTitle').style.color = color;
+        render();
+    }
+
+    function toggleDarkMode() {
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    }
+
+    function changeTemplate(template) {
+        currentTemplate = template;
+        const inv = document.getElementById('invoice');
+        inv.className = `invoice template-${template}`;
+        render();
+    }
+
+    function handleLogoUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            logoDataUrl = ev.target.result;
+            render();
+            document.getElementById('logoPreviewSidebar').innerHTML = `<img src="${logoDataUrl}" style="max-width:100%;max-height:100%;object-fit:contain;">`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function addTax() {
+        const name = prompt("Tax name (e.g. VAT, GST)", "VAT");
+        if (!name) return;
+        const rate = parseFloat(prompt("Tax rate (%)", "20"));
+        if (isNaN(rate)) return;
+        taxes.push({ name: name.trim(), rate });
+        render();
+    }
+
+    function updateTax(index, field, value) {
+        if (field === 'name') taxes[index].name = value;
+        if (field === 'rate') taxes[index].rate = parseFloat(value) || 0;
+        render();
+    }
+
+    function removeTax(index) {
+        if (confirm("Remove this tax?")) {
+            taxes.splice(index, 1);
+            render();
+        }
+    }
+
+    function addItem() {
+        const desc = document.getElementById('desc').value.trim();
+        const rate = parseFloat(document.getElementById('rate').value) || 0;
+        const qty = parseFloat(document.getElementById('qty').value) || 1;
+        if (!desc) return alert("Please enter a description");
+        items.push({ desc, rate, qty });
+        render();
+        document.getElementById('desc').value = '';
+        document.getElementById('rate').value = '';
+    }
+
+    function deleteItem(index) {
+        if (confirm("Delete this item?")) {
+            items.splice(index, 1);
+            render();
+        }
+    }
+
+    function autoDueDate() {
+        const issueStr = document.getElementById('dateInput').value;
+        if (!issueStr) return;
+        const issue = new Date(issueStr);
+        const due = new Date(issue);
+        due.setDate(due.getDate() + 30);
+        document.getElementById('dueDate').value = due.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+        render();
+    }
+
+    function render() {
+        currencySymbol = document.getElementById('currency').value;
+        
+        // Logo
+        const logoCont = document.getElementById('logoContainer');
+        logoCont.innerHTML = logoDataUrl ? `<img src="${logoDataUrl}" style="max-width:100%;max-height:100%;object-fit:contain;">` : '';
+        
+        // Basic info
+        document.getElementById('companyPreview').innerText = document.getElementById('company').value || 'Your Company';
+        document.getElementById('companyAddressPreview').innerText = document.getElementById('companyAddress').value || '';
+        document.getElementById('clientPreview').innerText = document.getElementById('client').value || 'Client Name';
+        document.getElementById('invNum').innerText = document.getElementById('invoiceNum').value || '#INV-001';
+        document.getElementById('datePreview').innerText = document.getElementById('dateInput').value;
+        document.getElementById('duePreview').innerText = document.getElementById('dueDate').value;
+        
+        // Status badge
+        const status = document.getElementById('status').value;
+        const color = status==='Paid' ? '#22c55e' : status==='Overdue' ? '#ef4444' : '#eab308';
+        document.getElementById('statusBadge').innerHTML = `<span style="background:${color};color:white;padding:5px 14px;border-radius:9999px;font-size:13px;">${status}</span>`;
+        
+        // Items table with inline editing
+        let tbodyHTML = '';
+        let subtotal = 0;
+        items.forEach((item, i) => {
+            const amt = item.rate * item.qty;
+            subtotal += amt;
+            tbodyHTML += `
+                <tr>
+                    <td contenteditable="true" onblur="updateItem(${i}, 'desc', this.innerText)">${item.desc}</td>
+                    <td contenteditable="true" class="right" onblur="updateItem(${i}, 'rate', this.innerText)">${currencySymbol}${item.rate.toFixed(2)}</td>
+                    <td contenteditable="true" class="right" onblur="updateItem(${i}, 'qty', this.innerText)">${item.qty}</td>
+                    <td class="right">${currencySymbol}${amt.toFixed(2)}</td>
+                    <td><button onclick="deleteItem(${i})" class="delete-btn">×</button></td>
+                </tr>`;
+        });
+        document.getElementById('items').innerHTML = tbodyHTML || `<tr><td colspan="5" style="text-align:center;padding:40px;color:#94a3b8;">No items yet — add one from the sidebar</td></tr>`;
+        
+        // Taxes in sidebar
+        let taxHTML = '';
+        taxes.forEach((tax, i) => {
+            taxHTML += `
+                <div class="tax-item">
+                    <input type="text" value="${tax.name}" onchange="updateTax(${i}, 'name', this.value)">
+                    <input type="number" step="0.01" value="${tax.rate}" style="width:75px;" onchange="updateTax(${i}, 'rate', this.value)">
+                    <span>%</span>
+                    <button onclick="removeTax(${i})" class="danger" style="width:auto;padding:4px 8px;">×</button>
+                </div>`;
+        });
+        document.getElementById('taxList').innerHTML = taxHTML || '<p style="color:#94a3b8;font-size:14px;">No taxes added yet</p>';
+        
+        // Calculations
+        const discPercent = parseFloat(document.getElementById('discountPercent').value) || 0;
+        const discFixed = parseFloat(document.getElementById('discountFixed').value) || 0;
+        const discount = discFixed || (subtotal * discPercent / 100);
+        const shipping = parseFloat(document.getElementById('shipping').value) || 0;
+        
+        let taxTotal = 0;
+        let taxesHTML = '';
+        taxes.forEach(tax => {
+            const thisTax = (subtotal - discount) * (tax.rate / 100);
+            taxTotal += thisTax;
+            taxesHTML += `<div><span>${tax.name} (${tax.rate}%)</span><span>${currencySymbol}${thisTax.toFixed(2)}</span></div>`;
+        });
+        
+        const grandTotal = subtotal - discount + taxTotal + shipping;
+        
+        // Update totals
+        document.getElementById('subtotal').innerText = `${currencySymbol}${subtotal.toFixed(2)}`;
+        document.getElementById('discountRow').style.display = discount > 0 ? 'flex' : 'none';
+        if (discount > 0) document.getElementById('discountAmount').innerText = `-${currencySymbol}${discount.toFixed(2)}`;
+        document.getElementById('shippingRow').style.display = shipping > 0 ? 'flex' : 'none';
+        if (shipping > 0) document.getElementById('shippingAmount').innerText = `${currencySymbol}${shipping.toFixed(2)}`;
+        
+        document.getElementById('taxesContainer').innerHTML = taxesHTML || '<div><span>No taxes</span><span>0.00</span></div>';
+        document.getElementById('total').innerText = `${currencySymbol}${grandTotal.toFixed(2)}`;
+        
+        // Terms & bank
+        document.getElementById('termsPreview').innerText = document.getElementById('paymentTerms').value;
+        document.getElementById('bankPreview').innerText = document.getElementById('bankDetails').value;
+    }
+
+    function updateItem(index, field, value) {
+        if (field === 'desc') items[index].desc = value.trim();
+        if (field === 'rate') items[index].rate = parseFloat(value.replace(/[^0-9.-]+/g,"")) || 0;
+        if (field === 'qty') items[index].qty = parseFloat(value) || 1;
+        render();
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('invoice');
+        const opt = {
+            margin: [15, 20, 15, 20],
+            filename: `Invoice_${document.getElementById('invNum').innerText.replace('#','')}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+
+    function saveInvoice() {
+        const data = {
+            items, taxes, logoDataUrl, currentTemplate,
+            company: document.getElementById('company').value,
+            companyAddress: document.getElementById('companyAddress').value,
+            bankDetails: document.getElementById('bankDetails').value,
+            client: document.getElementById('client').value,
+            invoiceNum: document.getElementById('invoiceNum').value,
+            date: document.getElementById('dateInput').value,
+            dueDate: document.getElementById('dueDate').value,
+            currency: document.getElementById('currency').value,
+            status: document.getElementById('status').value,
+            discountPercent: document.getElementById('discountPercent').value,
+            discountFixed: document.getElementById('discountFixed').value,
+            shipping: document.getElementById('shipping').value,
+            paymentTerms: document.getElementById('paymentTerms').value,
+            notes: document.getElementById('notes').value,
+            brandColor
+        };
+        localStorage.setItem('proInvoice2026', JSON.stringify(data));
+        alert('✅ Invoice saved to browser storage!');
+    }
+
+    function loadInvoice() {
+        const saved = localStorage.getItem('proInvoice2026');
+        if (!saved) return alert('No saved invoice found in this browser.');
+        const data = JSON.parse(saved);
+        
+        items = data.items || [];
+        taxes = data.taxes || [{ name: "VAT", rate: 20 }];
+        logoDataUrl = data.logoDataUrl || '';
+        currentTemplate = data.currentTemplate || 'classic';
+        
+        document.getElementById('company').value = data.company || '';
+        document.getElementById('companyAddress').value = data.companyAddress || '';
+        document.getElementById('bankDetails').value = data.bankDetails || '';
+        document.getElementById('client').value = data.client || '';
+        document.getElementById('invoiceNum').value = data.invoiceNum || '';
+        document.getElementById('dateInput').value = data.date || '';
+        document.getElementById('dueDate').value = data.dueDate || '';
+        document.getElementById('currency').value = data.currency || '$';
+        document.getElementById('status').value = data.status || 'Draft';
+        document.getElementById('discountPercent').value = data.discountPercent || 0;
+        document.getElementById('discountFixed').value = data.discountFixed || 0;
+        document.getElementById('shipping').value = data.shipping || 0;
+        document.getElementById('paymentTerms').value = data.paymentTerms || '';
+        document.getElementById('notes').value = data.notes || '';
+        
+        if (logoDataUrl) {
+            document.getElementById('logoPreviewSidebar').innerHTML = `<img src="${logoDataUrl}" style="max-width:100%;max-height:100%;">`;
+        }
+        if (data.brandColor) updateBrandColor(data.brandColor);
+        
+        document.getElementById('templateSelect').value = currentTemplate;
+        changeTemplate(currentTemplate);
+        render();
+    }
+
+    function clearAll() {
+        if (confirm('Clear everything and start fresh?')) {
+            items = [];
+            taxes = [{ name: "VAT", rate: 20 }];
+            logoDataUrl = '';
+            document.getElementById('logoPreviewSidebar').innerHTML = 'Click to upload logo';
+            document.getElementById('paymentTerms').value = "Payment is due within 30 days...";
+            render();
+        }
+    }
+
+    // Init
+    function init() {
+        const today = new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'});
+        document.getElementById('dateInput').value = today;
+        autoDueDate();
+        
+        document.getElementById('logoUpload').addEventListener('change', handleLogoUpload);
+        
+        // Live render on most inputs
+        document.querySelectorAll('input, select, textarea').forEach(el => {
+            el.addEventListener('input', render);
+            el.addEventListener('change', render);
+        });
+        
+        render();
+    }
+    
+    window.onload = init;
+</script>
+</body>
+</html>
